@@ -7,11 +7,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Pick Xcode 26
@@ -34,8 +30,9 @@ jobs:
         run: |
           xcodebuild -project RandomAlarm.xcodeproj -scheme RandomAlarm -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD" || true
-          test -d build/Build/Products/Release-iphoneos/RandomAlarm.app
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 || { grep -E "error:" build.log; exit 1; }
+          grep -E "warning:|BUILD" build.log | grep -v "^ " | sort -u | head -40 || true
+          test -f build/Build/Products/Release-iphoneos/RandomAlarm.app/RandomAlarm
       - name: Package IPA
         run: |
           mkdir -p Payload
@@ -44,14 +41,14 @@ jobs:
           ls -la random-alarm.ipa
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ios-${{ github.run_number }}-${{ matrix.os }}
+          tag_name: ios-${{ github.run_number }}
           name: 랜덤 알람 iPad ${{ github.run_number }}
           files: random-alarm.ipa
           make_latest: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: build-output-${{ matrix.os }}
+          name: build-output
           path: |
             random-alarm.ipa
             build.log
