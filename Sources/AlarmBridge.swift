@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AlarmKit
+import ActivityKit
 import AppIntents
 import AVFoundation
 import WebKit
